@@ -10,6 +10,9 @@ console.log(
 // Load Express.
 const express = require('express');
 
+// Load our forecast summarizing function.
+const buildDailyForecast = require('./forecast');
+
 // Create the Express application.
 const app = express();
 
@@ -97,6 +100,33 @@ app.get('/api/weather', async (req, res) => {
       });
     }
 
+    // Build the five-day forecast request.
+    const forecastUrl = new URL(
+      'https://api.openweathermap.org/data/2.5/forecast'
+    );
+
+    forecastUrl.searchParams.set('lat', location.lat);
+    forecastUrl.searchParams.set('lon', location.lon);
+    forecastUrl.searchParams.set('units', 'metric');
+    forecastUrl.searchParams.set(
+      'appid',
+      process.env.OPENWEATHER_API_KEY
+    );
+
+    // Request and read the forecast.
+    const forecastResponse = await fetch(forecastUrl, {
+      signal: AbortSignal.timeout(10000)
+    });
+    const forecastData = await forecastResponse.json();
+
+    // Handle an unsuccessful forecast request.
+    if (!forecastResponse.ok) {
+      return res.status(502).json({
+        message: 'Forecast request failed.',
+        providerStatus: forecastResponse.status
+      });
+    }
+
     // Send the fields our mobile app will display.
     res.json({
       city: location.name,
@@ -106,7 +136,12 @@ app.get('/api/weather', async (req, res) => {
       humidityPercent: weatherData.main.humidity,
       windSpeedKmh: Math.round(weatherData.wind.speed * 3.6),
       description: weatherData.weather[0].description,
-      icon: weatherData.weather[0].icon
+      icon: weatherData.weather[0].icon,
+      forecast: buildDailyForecast(
+        forecastData.list,
+        forecastData.city.timezone
+      ),
+      timezoneOffsetSeconds: forecastData.city.timezone
     });
   } catch {
     res.status(502).json({

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import {
-  Alert, Button, Keyboard, StyleSheet, Text, TextInput, View
+  Alert, Button, Keyboard, ScrollView, StyleSheet, Text, TextInput, View
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import ForecastList from './components/ForecastList';
 
 
 export default function App() {
@@ -62,7 +63,11 @@ export default function App() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text>WTForecast</Text>
       <TextInput
         placeholder="Enter city"
@@ -102,16 +107,18 @@ export default function App() {
           <Text>Wind: {weather.windSpeedKmh} km/h</Text>
         </View>
       )}
+      {weather && <ForecastList days={weather.forecast} />}
       <StatusBar style="auto" />
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: '#fff',
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingTop: 60,
+    paddingBottom: 40
   },
 });
