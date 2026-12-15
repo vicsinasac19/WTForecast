@@ -1,0 +1,13 @@
+# Optional Blueprint: one service hosts the React website and shared API.
+services:
+  - type: web
+    name: wtforecast
+    runtime: node
+    plan: free
+    branch: finish-wtforecast
+    buildCommand: npm ci --include=dev && npm ci --prefix server && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: OPENWEATHER_API_KEY
+        sync: false

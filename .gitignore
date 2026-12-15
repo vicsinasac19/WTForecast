@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local configuration (commit templates only)
+.env
+.env.*
+!.env.example

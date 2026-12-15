@@ -1,135 +1,80 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useRef, useState } from 'react';
+import SearchBar from './components/SearchBar';
+import WeatherCard from './components/WeatherCard';
+import ForecastList from './components/ForecastList';
+import HistoryBanner from './components/HistoryBanner';
+import { requestJson } from './lib/api';
+import { localDate } from './lib/format';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
-  const [city, setCity] = useState('')
+export default function App() {
+  const [city, setCity] = useState('');
+  const [weather, setWeather] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const request = useRef(null);
+  useEffect(() => () => request.current?.abort(), []);
 
-  function handleSearch(event) {
-    event.preventDefault()
-    const trimmedCity = city.trim()
-    if (!trimmedCity) return
-    console.log(trimmedCity)
+  async function search(value) {
+    if (loading) return;
+    const trimmed = value.trim();
+    if (!trimmed) { setError('Please enter a city name.'); return; }
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setCity(value);
+    setError('');
+    setLoading(true);
+    try {
+      const data = await requestJson('/weather?city=' + encodeURIComponent(trimmed),
+        { signal: controller.signal });
+      if (!controller.signal.aborted) setWeather(data);
+    } catch (failure) {
+      if (!controller.signal.aborted) setError(failure.message);
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
   }
 
+  const historyDate = localDate(weather?.timezoneOffsetSeconds);
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app-shell">
+      <header className="site-header">
+        <a className="brand" href="/" aria-label="WTForecast home"><span className="brand-mark" aria-hidden="true">W</span>WTForecast</a>
+        <span className="header-tagline">A clearer view of your day.</span>
+      </header>
+      <main>
+        <div className="intro">
+          <p className="eyebrow">Look ahead. Step outside.</p>
+          <h1>Whatever the weather,<br />make it your day.</h1>
+          <p>Current conditions, a five-day outlook, and a little perspective from the past.</p>
         </div>
-        <div>
-          <h1>WTForecast</h1>
-          <form onSubmit={handleSearch}>
-            <label htmlFor="city">City</label>
-            <input type="text" id="city" placeholder="Montréal" value={city} onChange={(event) => setCity(event.target.value)} />
-            <button type="submit">Search</button>
-          </form>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+        <SearchBar city={city} onChange={setCity} loading={loading}
+          onSubmit={(event) => { event.preventDefault(); search(city); }} />
+        {error && <div className="error-message" role="alert">{error}
+          {weather && <span> The previous forecast remains below.</span>}</div>}
+        <p className="search-status" role="status" aria-live="polite">
+          {loading ? 'Getting the latest conditions…' : weather ? 'Showing weather for ' + weather.city + ', ' + weather.country : ''}
+        </p>
+        <div className="dashboard-grid">
+          {weather ? <WeatherCard key={weather.city + weather.fetchedAt} weather={weather} /> :
+            <section className="welcome-card" aria-labelledby="welcome-heading">
+              <div className="sky-illustration" aria-hidden="true"><span className="sun" /><span className="cloud" /></div>
+              <p className="eyebrow">Your next adventure starts here</p>
+              <h2 id="welcome-heading">What’s it like out there?</h2>
+              <p>Search a city to see what the day has in store.</p>
+              <div className="city-suggestions">
+                {['Montreal,CA', 'Toronto,CA', 'Vancouver,CA'].map((value) =>
+                  <button key={value} disabled={loading} onClick={() => search(value)}>{value.split(',')[0]} <span aria-hidden="true">↗</span></button>)}
+              </div>
+            </section>}
+          <HistoryBanner key={historyDate} date={historyDate} />
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        {weather && <ForecastList days={weather.forecast} />}
+      </main>
+      <footer className="site-footer"><span className="footer-brand">WTForecast</span>
+        <p>Weather by <a href="https://openweathermap.org/" target="_blank" rel="noreferrer">OpenWeather</a>.
+          History from Muffin Labs / Wikipedia.</p><span>Built for curious days.</span></footer>
+    </div>
+  );
 }
-
-export default App
