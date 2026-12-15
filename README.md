@@ -2,6 +2,8 @@
 
 A weather app for your computer browser and your phone. The React website and React Native/Expo app share one Express API for current conditions, a five-day outlook, and an animated **This Day in History** banner.
 
+**Live website:** [wtforecast.onrender.com](https://wtforecast.onrender.com)
+
 ## Features
 
 - City search with empty-input validation and optional country codes, such as `Montreal,CA`.
@@ -179,7 +181,7 @@ The website and API can run as **one Node web service** from the repository root
 After deployment, open the service's HTTPS URL in a computer browser. In `mobile/.env`, set:
 
 ```dotenv
-EXPO_PUBLIC_API_URL=https://YOUR_SERVICE.onrender.com
+EXPO_PUBLIC_API_URL=https://wtforecast.onrender.com
 ```
 
 Reload Expo Go. The phone can then reach the backend away from your home network. A sleeping free service may take time to start; retry a request after it wakes.

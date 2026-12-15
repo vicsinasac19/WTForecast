@@ -15,6 +15,6 @@ export function localDate(offsetSeconds) {
 
 export function iconUrl(icon) {
   return /^(01|02|03|04|09|10|11|13|50)[dn]$/.test(icon)
-    ? 'https://openweathermap.org/payload/api/media/file/' + icon + '@2x.png'
+    ? 'https://openweathermap.org/img/wn/' + icon + '@2x.png'
     : undefined;
 }
