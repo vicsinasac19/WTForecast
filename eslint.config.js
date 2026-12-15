@@ -1,21 +1,23 @@
-import js from '@eslint/js'
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import { defineConfig, globalIgnores } from 'eslint/config'
+import js from '@eslint/js';
+import globals from 'globals';
+import reactHooks from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
+import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist/**', '**/node_modules/**', '**/.expo/**', 'mobile/dist/**']),
   {
-    files: ['**/*.{js,jsx}'],
-    extends: [
-      js.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
+    files: ['**/*.{js,jsx,cjs}'],
+    extends: [js.configs.recommended],
     languageOptions: {
-      globals: globals.browser,
-      parserOptions: { ecmaFeatures: { jsx: true } },
-    },
+      globals: { ...globals.browser, ...globals.node },
+      parserOptions: { ecmaFeatures: { jsx: true } }
+    }
   },
-])
+  { files: ['server/**/*.js'], languageOptions: { sourceType: 'commonjs' } },
+  {
+    files: ['src/**/*.{js,jsx}', 'mobile/**/*.js'],
+    extends: [reactHooks.configs.flat.recommended]
+  },
+  { files: ['src/**/*.{js,jsx}'], extends: [reactRefresh.configs.vite] }
+]);

@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:server": "node --watch server/index.js",
+    "start": "node server/index.js",
+    "test": "node --test server/tests/*.test.cjs",
+    "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "react": "^19.3.1",

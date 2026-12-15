@@ -1,48 +1,36 @@
-// Summarize readings by the city's local date.
-function buildDailyForecast(periods, offsetSeconds) {
-  const groups = {};
-  const offsetMs = offsetSeconds * 1000;
+// Group the available three-hour readings by the searched city's date.
+function buildDailyForecast(periods, offsetSeconds, nowMs = Date.now()) {
+  const offsetMs = (Number.isFinite(offsetSeconds) ? offsetSeconds : 0) * 1000;
+  const today = new Date(nowMs + offsetMs).toISOString().slice(0, 10);
+  const groups = new Map();
 
-  // Find today's date in the searched city.
-  const today = new Date(Date.now() + offsetMs)
-    .toISOString()
-    .slice(0, 10);
+  // Sorting also makes the representative condition independent of input order.
+  const validReadings = (Array.isArray(periods) ? periods : [])
+    .filter((item) => Number.isFinite(item?.dt)
+      && Number.isFinite(item?.main?.temp)
+      && typeof item?.weather?.[0]?.description === 'string'
+      && typeof item?.weather?.[0]?.icon === 'string')
+    .sort((a, b) => a.dt - b.dt);
 
-  // Put each reading into its local date's group.
-  for (const period of periods) {
-    const date = new Date(period.dt * 1000 + offsetMs)
-      .toISOString()
-      .slice(0, 10);
-
-    // Skip dates before today.
+  for (const period of validReadings) {
+    const date = new Date(period.dt * 1000 + offsetMs).toISOString().slice(0, 10);
     if (date < today) continue;
-
-    if (!groups[date]) {
-      groups[date] = [];
-    }
-
-    groups[date].push(period);
+    if (!groups.has(date)) groups.set(date, []);
+    groups.get(date).push(period);
   }
 
-  // Select the first five available dates.
-  const dates = Object.keys(groups).sort().slice(0, 5);
-
-  // Create one summary for each date.
-  return dates.map((date) => {
-    const readings = groups[date];
+  return [...groups.keys()].sort().slice(0, 5).map((date) => {
+    const readings = groups.get(date);
     const temperatures = readings.map((item) => item.main.temp);
     const middle = readings[Math.floor(readings.length / 2)];
-    const sampleTimeLocal = new Date(middle.dt * 1000 + offsetMs)
-      .toISOString()
-      .slice(11, 16);
-
     return {
       date,
       lowC: Math.min(...temperatures),
       highC: Math.max(...temperatures),
       description: middle.weather[0].description,
       icon: middle.weather[0].icon,
-      sampleTimeLocal,
+      sampleTimeLocal: new Date(middle.dt * 1000 + offsetMs)
+        .toISOString().slice(11, 16),
       isPartial: readings.length < 8
     };
   });

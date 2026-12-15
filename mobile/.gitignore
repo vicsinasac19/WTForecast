@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Local backend address (never commit keys)
+.env
+.env.*
+!.env.example

@@ -1,127 +1,196 @@
 # WTForecast
 
-WTForecast is a weather forecasting app being built with React Native and Expo. The current milestone is a working native city search screen, tested on an iPhone with Expo Go.
+A weather app for your computer browser and your phone. The React website and React Native/Expo app share one Express API for current conditions, a five-day outlook, and an animated **This Day in History** banner.
 
-**Status:** In development. Search currently validates the city name and displays a confirmation popup. Live weather data and forecast displays are planned.
+## Features
 
-## Current features
+- City search with empty-input validation and optional country codes, such as `Montreal,CA`.
+- Temperature and feels-like temperature in Celsius, humidity, wind in km/h, and weather icons.
+- Five daily forecast summaries with city-local dates and horizontally scrollable cards on small screens.
+- A responsive desktop website and a native mobile interface with reusable search, weather, forecast, and history components.
+- A history card with a fade/slide transition, a Next event button, source links, and license attribution.
+- Reduced-motion preferences respected on the website and phone.
+- Loading feedback, clear errors, request timeouts, and preservation of the previous successful forecast.
+- Independent history loading: a history outage does not stop the weather search.
+- Server-side OpenWeather credentials, bounded caching, automated API checks, and a production web build.
 
-- City input connected to React state with `useState`.
-- Search button connected to a `handleSearch` event handler.
-- Leading and trailing spaces removed with `trim()`.
-- Validation that rejects empty or whitespace-only city names.
-- Native alerts for missing input and the selected city.
-- Live updates through Expo Go when application changes are saved.
+## Stack and layout
 
-## Technology
-
-| Technology | Version / role |
+| Location | Technology / purpose |
 | --- | --- |
-| JavaScript | Application language |
-| React | 19.3.0; state and components |
-| React Native | 0.88.2; native interface |
-| Expo | SDK 58 (`~58.1.3`); development tools |
-| Expo Go | Run and test the mobile app on a phone |
-| OpenWeather | Planned weather data provider |
+| `src/` | React 19.3 website, built with Vite 8 |
+| `mobile/` | React Native 0.88.2, React 19.3.0, Expo SDK 58 |
+| `server/` | Node.js, Express 5, OpenWeather and Muffin Labs integration |
+| `server/tests/` | Node's built-in test runner with sample provider responses |
+| `render.yaml` | Optional configuration for hosting the website and API together |
 
-## Repository layout
+The mobile app remains linked to the existing Expo project. Its display name is WTForecast; its existing project slug is retained.
 
-The native app is in `mobile/` on the `expo-mobile` branch. The repository root retains the original Vite web prototype. Each app has its own `package.json` and dependencies.
+## Local setup
 
-| Path | Purpose |
-| --- | --- |
-| `mobile/App.js` | Native city input, search handler, validation, and alerts |
-| `mobile/index.js` | Registers the native application |
-| `mobile/app.json` | Expo app configuration and project link |
-| `mobile/package.json` | Mobile dependencies and start scripts |
-| `mobile/assets/` | App icons and splash assets |
-| `src/App.jsx` | Original web prototype |
-| `package.json` | Original web dependencies and scripts |
+Use Node.js 24 LTS, npm, and Git. The tested Node version is recorded in `.node-version`.
 
-## Run the mobile app
-
-### Prerequisites
-
-- A Node.js LTS version supported by Expo SDK 58, with npm.
-- Git.
-- Expo Go installed on your phone.
-- A free [Expo account](https://expo.dev/signup). On a physical iPhone, Expo CLI and Expo Go must be signed in to the same account.
-- A computer and phone connected to the same Wi-Fi network for the default LAN connection.
-
-### Install and start
-
-Clone the branch containing the mobile app and install its locked dependencies:
+For a new checkout of the completion branch:
 
 ```bash
-git clone --branch expo-mobile https://github.com/vicsinasac19/WTForecast.git
-cd WTForecast/mobile
+git clone --branch finish-wtforecast https://github.com/vicsinasac19/WTForecast.git
+cd WTForecast
 npm ci
+npm ci --prefix server
+npm ci --prefix mobile
 ```
 
-If you already have a checkout, switch to `expo-mobile` and run the mobile commands from its `mobile/` folder.
+For an existing checkout, use your repository root, which may be named `skycast`. Install dependencies in the same locations if needed.
 
-Sign in on your computer and start the server in Expo Go mode:
+### 1. Configure the backend
 
-```bash
-npx expo login
-npx expo start --go
+Create `server/.env` from `server/.env.example` and insert your OpenWeather key:
+
+```dotenv
+OPENWEATHER_API_KEY=your_openweather_api_key_here
+PORT=3000
 ```
 
-Open Expo Go on your phone and sign in to the same account. On an iPhone, scan the terminal's QR code using Camera and open the link in Expo Go.
+If your `server/.env` already exists, keep using it. Local environment files are ignored by Git. The OpenWeather key belongs only on the server.
 
-Keep the terminal running while developing. Edit `mobile/App.js` in VS Code and save to see changes on the phone. Press `Ctrl+C` in the server terminal to stop it.
+### 2. Start the API
 
-### Useful commands
-
-Run these commands from `WTForecast/mobile`:
-
-| Command | Purpose |
-| --- | --- |
-| `npx expo start --go` | Start the development server targeting Expo Go |
-| `npx expo whoami` | Check which Expo account the terminal is using |
-| `npx expo login` | Sign in to your Expo account |
-| `npx expo-doctor` | Check the project configuration and dependencies |
-
-If the terminal targets a development build, stop it and restart with `npx expo start --go`. If an iPhone reports a sign-in error, check that Expo Go and Expo CLI use the same account.
-
-## Run the original web prototype
-
-From the repository root, install the web dependencies and start Vite:
+In a terminal at the repository root:
 
 ```bash
-npm ci
+npm run dev:server
+```
+
+Leave it running. Check [http://localhost:3000/api/health](http://localhost:3000/api/health).
+
+### 3. Start the website
+
+In a second terminal at the repository root:
+
+```bash
 npm run dev
 ```
 
-The web prototype currently logs the submitted city to the console. Development is now focused on the native app in `mobile/`.
+Open the local address printed by Vite, normally [http://localhost:5173](http://localhost:5173). Vite forwards `/api` requests to port 3000. If your backend uses a different address, set `API_PROXY_TARGET` in a root `.env.local`.
 
-## Manual verification
+To run the production website and API together instead:
 
-The following behavior has been checked on a physical iPhone in Expo Go:
+```bash
+npm run build
+npm start
+```
 
-| Check | Verified result |
+Then open [http://localhost:3000](http://localhost:3000). Stop the other backend process first if port 3000 is already in use.
+
+### 4. Run the phone app
+
+Install Expo Go on your phone. Create `mobile/.env` from `mobile/.env.example` and set the computer's local-network address:
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://YOUR_COMPUTER_IPV4:3000
+```
+
+Use `ipconfig` in Windows Command Prompt to find the connected Wi-Fi or Ethernet adapter's IPv4 address. Replace the placeholder with that address. Do not append `/api`; the app adds it.
+
+Keep the phone and computer on the same network. In a third terminal:
+
+```bash
+cd mobile
+npx expo login
+npm start
+```
+
+The start command explicitly targets Expo Go. Sign in to Expo Go on the iPhone with the same account as Expo CLI, scan the QR code using Camera, and open it in Expo Go.
+
+Perform a full reload after changing `mobile/.env`. Restart the backend and Expo after applying code changes if an older process is still running.
+
+## API
+
+| Route | Purpose |
 | --- | --- |
-| Save a title change in `App.js` | The phone displays the updated title |
-| Type a city | The input accepts and displays the text |
-| Search with empty or whitespace-only input | An alert titled **Enter a city** asks for a city name |
-| Search with a city name | An alert titled **City selected** displays the entered city |
+| `GET /api/health` | Check that Express is running |
+| `GET /api/weather?city=Toronto,CA` | Current weather and daily forecast summaries |
+| `GET /api/history?date=2026-12-14` | A selection of historical events for a calendar date |
 
-These checks cover the current city search milestone. Weather API behavior will be verified when that integration is implemented.
+Weather fields: `city`, `country`, `temperatureC`, `feelsLikeC`, `humidityPercent`, `windSpeedKmh`, `description`, `icon`, `forecast`, `timezoneOffsetSeconds`, and `fetchedAt`.
 
-## Planned features
+Each forecast has `date`, `lowC`, `highC`, `description`, `icon`, `sampleTimeLocal`, and `isPartial`.
 
-- Resolve city names to coordinates with OpenWeather's Geocoding API.
-- Display current temperature, conditions, humidity, wind speed, and weather icons.
-- Add a five-day forecast using OpenWeather's three-hour forecast data.
-- Add loading feedback and clear handling for unknown cities and network failures.
-- Extract reusable search, current-weather, and forecast components.
-- Improve the mobile layout and add an animated **This Day in History** banner.
-- Prepare deployment and app distribution.
+History returns `date`, plain-text `events`, and source/license links. The app requests the searched city's current local date, or the device's local date before a search. Calling the route without a date uses the server's UTC date.
 
-## Documentation
+| Status | Meaning |
+| --- | --- |
+| 400 | Invalid city or calendar date |
+| 404 | City or API route not found |
+| 502 | Provider request failed or returned incomplete data |
+| 503 | Weather key is not configured |
 
-- [Expo SDK 58 reference](https://docs.expo.dev/versions/v58.0.0/)
-- [Expo CLI](https://docs.expo.dev/more/expo-cli/)
-- [Expo Go sign-in help for iPhone](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/)
-- [React Native text input](https://reactnative.dev/docs/handling-text-input)
-- [OpenWeather APIs](https://openweathermap.org/api)
+Provider requests time out after ten seconds. Successful weather searches are cached for ten minutes; history selections are cached for 24 hours. Both caches have entry limits.
+
+## Forecast details
+
+OpenWeather provides three-hour readings. The backend groups them by the UTC offset supplied for the city, excludes earlier dates, and selects the first five available dates, starting with today when readings are available.
+
+Highs and lows summarize the available readings, rather than full-day observed extremes. A day with fewer than eight readings is marked **Partial day**. The condition and icon come from the middle available reading, with its local sample time shown on the card.
+
+Geocoding uses the first matching result. Add a country code to narrow ambiguous city searches.
+
+## Checks
+
+From the repository root:
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+Or run all three with `npm run check`.
+
+Tests cover city/date validation, time-zone and year boundaries, partial forecasts, zero and negative temperatures, upstream failures, caches, API status codes, and production website serving. They use sample responses and require no private API key.
+
+Before submitting, also verify on the physical phone:
+
+- Search two cities and confirm that conditions and forecast cards change.
+- Submit an empty city and an unknown city; check the error messages.
+- Scroll the page vertically and swipe the forecast horizontally.
+- Use Next event and open the history source link.
+- Check that the banner respects the phone's Reduce Motion setting.
+
+The earlier current-weather/forecast milestone was verified on an iPhone in Expo Go. Recheck these interactions after applying the completion changes.
+
+## Deploy on Render
+
+The website and API can run as **one Node web service** from the repository root. Push the finished code before deploying.
+
+| Setting | Value |
+| --- | --- |
+| Repository | `https://github.com/vicsinasac19/WTForecast` |
+| Branch | The branch containing these completion changes |
+| Root directory | Repository root; leave blank |
+| Build command | `npm ci --include=dev && npm ci --prefix server && npm run build` |
+| Start command | `npm start` |
+| Health check path | `/api/health` |
+| Environment variable | `OPENWEATHER_API_KEY`, entered privately in Render |
+| Plan | Free, if available for the workspace |
+
+`render.yaml` provides the same settings as an optional Blueprint. Its secret is prompted during initial setup. The server uses Render's `PORT` and binds to `0.0.0.0`.
+
+After deployment, open the service's HTTPS URL in a computer browser. In `mobile/.env`, set:
+
+```dotenv
+EXPO_PUBLIC_API_URL=https://YOUR_SERVICE.onrender.com
+```
+
+Reload Expo Go. The phone can then reach the backend away from your home network. A sleeping free service may take time to start; retry a request after it wakes.
+
+Expo Go development and standalone app distribution are separate steps. Store submission and iOS signing are outside the local Expo Go setup.
+
+## Sources and attribution
+
+- Weather data and icons: [OpenWeather](https://openweathermap.org/).
+- History data: [Muffin Labs Today in History](https://history.muffinlabs.com/), derived from Wikipedia and licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The app displays a selection of unedited event text and includes source/license links.
+- [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/).
+- [Expo environment variables](https://docs.expo.dev/guides/environment-variables/).
+- [React Native Animated](https://reactnative.dev/docs/0.88/animated).
+- [Render Node/Express deployment](https://render.com/docs/deploy-node-express-app).
